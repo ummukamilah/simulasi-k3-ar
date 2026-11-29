@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SafeWeld AR - Simulasi Manajemen Risiko K3</title>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+  <style>
+    body { margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0f172a; color: #f8fafc; }
+    header { background: #1e293b; padding: 15px 20px; border-bottom: 3px solid #f59e0b; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 1.2rem; color: #fbbf24; }
+    .container { display: flex; flex-direction: column; height: calc(100vh - 65px); }
+    model-viewer { width: 100%; height: 60%; background-color: #1e293b; }
+    .hotspot { background: #ef4444; border-radius: 50%; border: 2px solid #fff; width: 24px; height: 24px; cursor: pointer; box-shadow: 0 0 10px rgba(239,68,68,0.8); animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0% { transform: scale(0.95); } 70% { transform: scale(1.2); } 100% { transform: scale(0.95); } }
+    .panel { height: 40%; padding: 15px 20px; background: #0f172a; overflow-y: auto; border-top: 1px solid #334155; }
+    .card { background: #1e293b; padding: 15px; border-radius: 8px; margin-bottom: 12px; border-left: 4px solid #3b82f6; }
+    .btn { background: #f59e0b; color: #0f172a; border: none; padding: 10px 15px; border-radius: 6px; font-weight: bold; cursor: pointer; text-decoration: none; display: inline-block; margin-top: 8px; }
+    .btn-ai { background: #10b981; color: #fff; }
+    select, input { padding: 8px; border-radius: 4px; border: 1px solid #475569; background: #0f172a; color: #fff; margin-right: 8px; }
+    #feedback { margin-top: 10px; padding: 10px; border-radius: 6px; display: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🛡️ SafeWeld AR: Lab Virtual Manajemen Risiko K3</h1>
+  <span style="font-size: 0.85rem; color: #94a3b8;">Mode: Web-3D & AR</span>
+</header>
+
+<div class="container">
+  <!-- Menggunakan model 3D publik sebagai simulasi peralatan industri -->
+  <model-viewer 
+    id="k3-viewer"
+    src="https://modelviewer.dev/shared-assets/models/Astronaut.glb" 
+    ar 
+    ar-modes="webxr scene-viewer quick-look" 
+    camera-controls 
+    auto-rotate 
+    shadow-intensity="1"
+    alt="Model 3D Area Kerja K3">
+    
+    <button class="hotspot" slot="hotspot-1" data-position="0.1m 1.5m 0.2m" data-normal="0m 0m 1m" onclick="selectHazard(1)"></button>
+    <button class="hotspot" slot="hotspot-2" slot="hotspot-2" data-position="-0.2m 0.8m 0.3m" data-normal="0m 0m 1m" onclick="selectHazard(2)"></button>
+    <button class="hotspot" slot="hotspot-3" data-position="0.2m 0.2m 0.2m" data-normal="0m 0m 1m" onclick="selectHazard(3)"></button>
+    
+    <button slot="ar-button" class="btn" style="position: absolute; bottom: 16px; right: 16px;">
+      📱 Tampilkan di Ruang Nyata (AR)
+    </button>
+  </model-viewer>
+
+  <div class="panel">
+    <div class="card" id="hazard-detail">
+      <strong>Langkah 1: Inspeksi Objek 3D/AR</strong>
+      <p style="font-size: 0.9rem; color: #cbd5e1;">Klik titik merah berkedip pada model 3D di atas untuk mengidentifikasi potensi bahaya K3 di area pengelasan.</p>
+    </div>
+
+    <div class="card" id="assessment-box" style="display:none;">
+      <strong>Langkah 2: Penilaian Matriks Risiko (HIRARC)</strong>
+      <div style="margin-top: 8px;">
+        <label>Likelihood (1-5):</label>
+        <select id="likelihood"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option></select>
+        <label>Severity (1-5):</label>
+        <select id="severity"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option></select>
+        <button class="btn" onclick="evaluateRisk()">Hitung Skor Risiko</button>
+      </div>
+      <div id="feedback"></div>
+    </div>
+
+    <div class="card">
+      <strong>Langkah 3: Konsultasi & Uji Skenario dengan Generative AI</strong>
+      <p style="font-size: 0.85rem; color: #cbd5e1;">Salin temuan bahaya Anda dan diskusikan hierarki pengendaliannya dengan Virtual HSE Inspector.</p>
+      <a href="https://gemini.google.com" target="_blank" class="btn btn-ai">🤖 Buka Virtual HSE Inspector (GenAI)</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  const hazards = {
+    1: {
+      title: "Titik Bahaya #1: Pelindung Kepala & Pernapasan (Welding Fumes)",
+      desc: "Operator terpapar radiasi sinar UV las dan asap logam beracun tanpa ventilasi lokal (LEV) dan respirator memadai.",
+      idealScore: 16
+    },
+    2: {
+      title: "Titik Bahaya #2: Tabung Gas Bertekanan Tanpa Pengaman",
+      desc: "Tabung Asetilen dan Oksigen berada dekat sumber panas tanpa rantai pengikat dan katup pengaman flashback arrestor.",
+      idealScore: 20
+    },
+    3: {
+      title: "Titik Bahaya #3: Kabel Listrik Terkelupas di Area Lembap",
+      desc: "Isolasi kabel sekunder mesin las rusak dan bersentuhan langsung dengan permukaan lantai yang basah.",
+      idealScore: 20
+    }
+  };
+
+  let currentHazard = 1;
+
+  function selectHazard(id) {
+    currentHazard = id;
+    const h = hazards[id];
+    document.getElementById('hazard-detail').innerHTML = `<strong>${h.title}</strong><p style="font-size:0.9rem; color:#e2e8f0;">${h.desc}</p>`;
+    document.getElementById('assessment-box').style.display = 'block';
+    document.getElementById('feedback').style.display = 'none';
+  }
+
+  function evaluateRisk() {
+    const l = parseInt(document.getElementById('likelihood').value);
+    const s = parseInt(document.getElementById('severity').value);
+    const score = l * s;
+    const fb = document.getElementById('feedback');
+    fb.style.display = 'block';
+    
+    let level = score >= 15 ? "EXTREME RISK (Hentikan Pekerjaan!)" : (score >= 8 ? "HIGH RISK" : "MODERATE/LOW");
+    fb.style.background = score >= 15 ? "#7f1d1d" : "#1e3a8a";
+    fb.innerHTML = `Skor Risiko Anda: <strong>${score} (${level})</strong>. <br>Gunakan tombol <em>Virtual HSE Inspector</em> di bawah untuk memvalidasi rencana pengendalian berdasarkan Hierarki Pengendalian K3.`;
+  }
+</script>
+</body>
+</html>
